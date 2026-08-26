@@ -1,5 +1,7 @@
 # RTAL Sample-Sculpting Drum Machine
 
+![RTAL Sample-Sculpting Drum Machine concept](RTAL_Sample_Sculpting_Drum_Machine_Teaser.png)
+
 > **Eight samples. Two ESP32-S3 processors. One instrument built to turn
 > samples into something new.**
 
