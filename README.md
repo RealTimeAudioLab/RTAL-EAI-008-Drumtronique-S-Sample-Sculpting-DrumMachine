@@ -1,4 +1,4 @@
-# RTAL-EAI-008-Sample-Sculpting-Drum-Machine
+# RTAL Sample-Sculpting Drum Machine
 
 > **Eight samples. Two ESP32-S3 processors. One instrument built to turn
 > samples into something new.**
@@ -37,10 +37,10 @@ flowchart LR
     IMP --> CVT["Convert on Load<br/>32 kHz Mono"]
     CVT --> PS["PSRAM<br/>8 Working Samples"]
     PS --> V["8 independent<br/>Sample Voices"]
-    V --> DSP["Pitch â¢ Length â¢ Start/End<br/>Envelope â¢ Filter â¢ Drive"]
+    V --> DSP["Pitch - Length - Start/End<br/>Envelope - Filter - Drive"]
     DSP --> TDM["8-channel TDM16<br/>32 kHz"]
     TDM --> FX["ESP32-S3 #2<br/>Voice FX + Mixer"]
-    FX --> DAC["Stereo IÂ²S<br/>PCM5102A"]
+    FX --> DAC["Stereo I2S<br/>PCM5102A"]
 ```
 
 The machine is split across **two ESP32-S3 processors**. This is
@@ -73,10 +73,10 @@ second processor.
 
 ``` mermaid
 flowchart TB
-    T["TDM16<br/>8 independent mono voices"] --> V1["Voice 1<br/>Voice FX â¢ Mix â¢ Volume â¢ Pan"]
-    T --> V2["Voice 2<br/>Voice FX â¢ Mix â¢ Volume â¢ Pan"]
-    T --> VN["Voices 3â¦7"]
-    T --> V8["Voice 8<br/>Voice FX â¢ Mix â¢ Volume â¢ Pan"]
+    T["TDM16<br/>8 independent mono voices"] --> V1["Voice 1<br/>Voice FX - Mix - Volume - Pan"]
+    T --> V2["Voice 2<br/>Voice FX - Mix - Volume - Pan"]
+    T --> VN["Voices 3...7"]
+    T --> V8["Voice 8<br/>Voice FX - Mix - Volume - Pan"]
     V1 --> M["Stereo Mixer"]
     V2 --> M
     VN --> M
@@ -87,7 +87,7 @@ flowchart TB
     V8 -. send .-> R
     D --> M
     R --> M
-    M --> O["Stereo IÂ²S â PCM5102A"]
+    M --> O["Stereo I2S -> PCM5102A"]
 ```
 
 Every voice can independently choose its **Voice FX, FX Mix/Volume and
@@ -102,8 +102,8 @@ pretending that eight independent reverbs are free on embedded hardware.
 Traditional sample playback couples pitch and duration:
 
 ``` text
-Pitch â  â playback faster â sample shorter
-Pitch â  â playback slower â sample longer
+Pitch UP  -> playback faster -> sample shorter
+Pitch DOWN  -> playback slower -> sample longer
 ```
 
 That behaviour will remain available as **CLASSIC** mode because it is
@@ -113,11 +113,11 @@ The second mode is the research target:
 
 ``` text
 CLASSIC
-Sample â playback-rate change â Pitch + Length change
+Sample -> playback-rate change -> Pitch + Length change
 
 LENGTH LOCK
-Sample â transient-aware lightweight process â Pitch change
-                                      ââââââââ Length retained
+Sample -> transient-aware lightweight process -> Pitch change
+                                      +-------> Length retained
 ```
 
 The target is **not** a heavyweight FFT phase vocoder. The algorithm
@@ -165,7 +165,7 @@ flowchart LR
     P --> F["Filter / Drive / Lo-Fi"]
     F --> E["Envelope / Trim / Reverse"]
     E --> R["RENDER SAMPLE"]
-    R --> N["New WAV<br/>32 kHz â¢ Mono â¢ PCM16"]
+    R --> N["New WAV<br/>32 kHz - Mono - PCM16"]
     N -->|optional| W2["Reload into Slot"]
 ```
 
@@ -177,19 +177,19 @@ instrument:
 
 ``` text
 SNARE.WAV
-   â
+   DOWN
 Pitch -7
-   â
+   DOWN
 Drive + Filter
-   â
+   DOWN
 RENDER + RELOAD
-   â
+   DOWN
 Reverse + Pitch +12
-   â
+   DOWN
 Bit reduction
-   â
+   DOWN
 RENDER + RELOAD
-   â
+   DOWN
 new sound
 ```
 
@@ -206,14 +206,14 @@ sharing the existing SPI infrastructure.
 Example mapping:
 
 ``` text
-POT 1 â Selected Slot Pitch
-POT 2 â Filter Cutoff
-POT 3 â Resonance
-POT 4 â Sample Start
-POT 5 â Sample End
-POT 6 â Voice FX Mix
-POT 7 â Reverb Send
-POT 8 â Panorama
+POT 1 -> Selected Slot Pitch
+POT 2 -> Filter Cutoff
+POT 3 -> Resonance
+POT 4 -> Sample Start
+POT 5 -> Sample End
+POT 6 -> Voice FX Mix
+POT 7 -> Reverb Send
+POT 8 -> Panorama
 ```
 
 A different set can store a completely different mapping.
@@ -256,7 +256,7 @@ than an opaque binary blob.
 
 # Why 8-channel TDM?
 
-A normal stereo IÂ²S link would require the voices to be mixed before the
+A normal stereo I2S link would require the voices to be mixed before the
 EFX processor.
 
 That would destroy the independence we want.
@@ -264,14 +264,14 @@ That would destroy the independence we want.
 ``` text
 Sampler ESP32-S3                         EFX ESP32-S3
 
-Voice 1 ââ                              ââ Voice 1
-Voice 2 ââ¤                              ââ Voice 2
-Voice 3 ââ¤                              ââ Voice 3
-Voice 4 ââ¤      TDM16 / 32 kHz          ââ Voice 4
-Voice 5 ââ¼ââââââââââââââââââââââââââââââº ââ Voice 5
-Voice 6 ââ¤       8 channels             ââ Voice 6
-Voice 7 ââ¤                              ââ Voice 7
-Voice 8 ââ                              ââ Voice 8
+Voice 1 -+                              +- Voice 1
+Voice 2 -+                              +- Voice 2
+Voice 3 -+                              +- Voice 3
+Voice 4 -+      TDM16 / 32 kHz          +- Voice 4
+Voice 5 -+-----------------------------> +- Voice 5
+Voice 6 -+       8 channels             +- Voice 6
+Voice 7 -+                              +- Voice 7
+Voice 8 -+                              +- Voice 8
 ```
 
 Panorama, Voice FX and send routing therefore happen **after** the eight
@@ -332,7 +332,7 @@ development effort on the new audio architecture.**
 
 # Internal audio philosophy
 
-**32 kHz â¢ mono voices â¢ lightweight realtime DSP**
+**32 kHz - mono voices - lightweight realtime DSP**
 
 The goal is not to win a specification-sheet contest. The goal is to
 spend CPU budget where it creates musical possibilities.
@@ -372,8 +372,8 @@ The first firmware intentionally tests only the digital backbone:
 
 The first real sample path:
 
-**SD WAV â source-format detection â mono/stereo conversion â 32-kHz
-conversion â PSRAM â 8 slots â TDM â EFX processor**
+**SD WAV -> source-format detection -> mono/stereo conversion -> 32 kHz
+conversion -> PSRAM -> 8 slots -> TDM -> EFX processor**
 
 The experimental DSP comes only after this path is stable.
 
