@@ -1,0 +1,1 @@
+PASS: engine playback, stereo, reverse, region, overlap, choke, clipping, bank switch, parameter sweep; WAV odd-chunk padding and invalid/truncated WAV.
